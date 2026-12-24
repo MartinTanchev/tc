@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login hook test</title>
+<style>
+  body { font: 18px system-ui, sans-serif; margin: 24px; background: #111; color: #eee; }
+  button { font: inherit; width: 100%; padding: 14px; margin: 8px 0; border: 0; border-radius: 10px; background: #2f6fde; color: #fff; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #222; padding: 12px; border-radius: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<p>Open this page in Telegram's in-app browser, tap the button, and screenshot what appears below. If Telegram shows a login sheet, screenshot it and tap Decline.</p>
+<button id="ask">Ask Telegram for a login to web.telegram.org</button>
+<pre id="out"></pre>
+<script>
+  // Shows what Telegram hands to this page. A login token is never shown in full, stored or sent anywhere.
+  const out = document.getElementById("out");
+  const say = (text) => { out.textContent += text + "\n"; };
+
+  function describe(url) {
+    try {
+      const u = new URL(url);
+      const all = new URLSearchParams(u.hash.replace(/^#/, ""));
+      new URLSearchParams(u.search).forEach((v, k) => all.append(k, v));
+      let token = null;
+      all.forEach((v, k) => { if (k.toLowerCase() === "tgwebauthtoken") token = v; });
+      const masked = token ? token.slice(0, 3) + "****" + token.slice(-3) + " (" + token.length + " characters)" : "none";
+      return "link to " + u.protocol + "//" + u.host + ", login token: " + masked;
+    } catch (e) {
+      return "a value that is not a link";
+    }
+  }
+
+  window.Telegram = window.Telegram || {};
+  window.Telegram.WebView = {
+    receiveEvent(type, data) {
+      if (type === "oauth_result_confirmed") {
+        const url = data && data.result_url;
+        say("EVENT " + type + ": " + (url ? describe(url) : "no link"));
+        if (url && /tgwebauthtoken/i.test(url)) {
+          say("RESULT: THIS PAGE RECEIVED A TELEGRAM WEB LOGIN TOKEN.");
+        }
+      } else {
+        say("EVENT " + type + ": " + JSON.stringify(data));
+      }
+    }
+  };
+
+  say("This page: " + location.origin);
+  say("Bridge present: " + (window.TelegramWebviewProxy ? "yes" : "no (not Telegram's in-app browser?)"));
+
+  document.getElementById("ask").onclick = () => {
+    if (!window.TelegramWebviewProxy) { say("No bridge, nothing sent."); return; }
+    say("Asking...");
+    window.TelegramWebviewProxy.postEvent("oauth_request", JSON.stringify({ url: "https://web.telegram.org/" }));
+    setTimeout(() => say("(10 s passed. If nothing else appeared above, Telegram gave this page nothing.)"), 10000);
+  };
+</script>
+</body>
+</html>

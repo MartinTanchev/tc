@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redirect test</title>
+<style>
+  body { font: 18px system-ui, sans-serif; margin: 24px; background: #111; color: #eee; }
+  button { font: inherit; width: 100%; padding: 14px; margin: 8px 0; border: 0; border-radius: 10px; background: #2f6fde; color: #fff; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #222; padding: 12px; border-radius: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="start" hidden>
+  <p>Open this page in Telegram's in-app browser and tap a button. A second page opens: screenshot it, with the address bar.</p>
+  <button data-via="https://httpbin.org/redirect-to?url=">Open through httpbin.org</button>
+  <button data-via="https://httpbingo.org/redirect-to?url=">Open through httpbingo.org (backup)</button>
+</div>
+<pre id="out"></pre>
+<script>
+  // Where this file really lives. Change both lines if you host it elsewhere.
+  const HOME_HOST = "martintanchev.github.io";
+  const HOME_URL = "https://martintanchev.github.io/tc/redirect.html";
+
+  const out = document.getElementById("out");
+  const say = (text) => { out.textContent += text + "\n"; };
+
+  if (location.hostname === HOME_HOST) {
+    // First page: opens a public test service that answers with a redirect back to this file.
+    document.getElementById("start").hidden = false;
+    document.querySelectorAll("button").forEach((button) => {
+      button.onclick = () => window.open(button.dataset.via + encodeURIComponent(HOME_URL + "?second=1"));
+    });
+    if (location.search.includes("second=1")) {
+      document.getElementById("start").hidden = true;
+      say("RESULT: NOT AFFECTED.");
+      say("This page runs as its real site: " + location.origin);
+    }
+  } else {
+    // Second page, running under another site's name. It only reports where it is.
+    say("RESULT: CONFIRMED.");
+    say("This file was served by " + HOME_HOST + ",");
+    say("but Telegram's browser runs it as: " + location.origin);
+    say("");
+    say("Address: " + location.href);
+  }
+</script>
+</body>
+</html>
