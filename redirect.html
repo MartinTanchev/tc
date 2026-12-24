@@ -6,43 +6,67 @@
 <title>Redirect test</title>
 <style>
   body { font: 18px system-ui, sans-serif; margin: 24px; background: #111; color: #eee; }
-  button { font: inherit; width: 100%; padding: 14px; margin: 8px 0; border: 0; border-radius: 10px; background: #2f6fde; color: #fff; }
+  button, input { font: inherit; width: 100%; box-sizing: border-box; padding: 14px; margin: 8px 0; border: 0; border-radius: 10px; }
+  button { background: #2f6fde; color: #fff; }
+  input { background: #222; color: #eee; }
   pre { white-space: pre-wrap; word-break: break-all; background: #222; padding: 12px; border-radius: 10px; font-size: 14px; }
+  h2 { font-size: 18px; margin: 28px 0 4px; }
+  p { margin: 4px 0; color: #bbb; font-size: 15px; }
 </style>
 </head>
 <body>
 <div id="start" hidden>
-  <p>Open this page in Telegram's in-app browser and tap a button. A second page opens: screenshot it, with the address bar.</p>
-  <button data-via="https://httpbin.org/redirect-to?url=">Open through httpbin.org</button>
-  <button data-via="https://httpbingo.org/redirect-to?url=">Open through httpbingo.org (backup)</button>
+  <h2>Test 1: quick check</h2>
+  <p>Opens httpbin.org, which redirects to example.com. Screenshot the page that opens, with the address bar.</p>
+  <button id="quick">Open httpbin.org &rarr; example.com</button>
+
+  <h2>Test 2: full check</h2>
+  <p>Paste a short link (tinyurl.com or is.gd) that points to:</p>
+  <pre id="target"></pre>
+  <input id="via" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://tinyurl.com/...">
+  <button id="full">Open my short link</button>
 </div>
 <pre id="out"></pre>
 <script>
   // Where this file really lives. Change both lines if you host it elsewhere.
   const HOME_HOST = "martintanchev.github.io";
   const HOME_URL = "https://martintanchev.github.io/tc/redirect.html";
+  const SECOND = HOME_URL + "?second=1";
 
   const out = document.getElementById("out");
   const say = (text) => { out.textContent += text + "\n"; };
 
-  if (location.hostname === HOME_HOST) {
-    // First page: opens a public test service that answers with a redirect back to this file.
-    document.getElementById("start").hidden = false;
-    document.querySelectorAll("button").forEach((button) => {
-      button.onclick = () => window.open(button.dataset.via + encodeURIComponent(HOME_URL + "?second=1"));
-    });
-    if (location.search.includes("second=1")) {
-      document.getElementById("start").hidden = true;
-      say("RESULT: NOT AFFECTED.");
-      say("This page runs as its real site: " + location.origin);
-    }
-  } else {
+  // Returns the link to open, or a message starting with "!" that says what is wrong with it.
+  function checkLink(text) {
+    let url;
+    try { url = new URL(text.trim()); } catch (e) { return "!That is not a full link. It should start with https://"; }
+    if (url.protocol !== "https:") return "!The short link must start with https://";
+    if (url.hostname === HOME_HOST) return "!Paste the short link, not the address of this page.";
+    return url.href;
+  }
+
+  if (location.hostname !== HOME_HOST) {
     // Second page, running under another site's name. It only reports where it is.
     say("RESULT: CONFIRMED.");
     say("This file was served by " + HOME_HOST + ",");
     say("but Telegram's browser runs it as: " + location.origin);
     say("");
     say("Address: " + location.href);
+  } else if (location.search.includes("second=1")) {
+    say("RESULT: NOT CONFIRMED by this link.");
+    say("This page runs as its real site: " + location.origin);
+  } else {
+    document.getElementById("start").hidden = false;
+    document.getElementById("target").textContent = SECOND;
+    document.getElementById("quick").onclick = () => {
+      window.open("https://httpbin.org/redirect-to?url=" + encodeURIComponent("https://example.com/"));
+    };
+    document.getElementById("full").onclick = () => {
+      const link = checkLink(document.getElementById("via").value);
+      out.textContent = "";
+      if (link.startsWith("!")) { say(link.slice(1)); return; }
+      window.open(link);
+    };
   }
 </script>
 </body>
