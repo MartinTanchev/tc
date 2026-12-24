@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt test</title>
+<style>
+  body { font: 18px system-ui, sans-serif; margin: 24px; background: #111; color: #eee; }
+  button { font: inherit; width: 100%; padding: 14px; margin: 8px 0; border: 0; border-radius: 10px; background: #2f6fde; color: #fff; }
+  pre { white-space: pre-wrap; word-break: break-all; background: #222; padding: 12px; border-radius: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<p>Tap a button. When Telegram asks for permission, take a screenshot, then tap Deny.</p>
+<button id="camera">Ask for camera</button>
+<button id="location">Ask for location</button>
+<pre id="out"></pre>
+<script>
+  const out = document.getElementById("out");
+  const say = (text) => { out.textContent += text + "\n"; };
+  say("This page: " + location.href);
+  document.getElementById("camera").onclick = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      stream.getTracks().forEach((track) => track.stop());
+      say("Camera: allowed (and switched off again)");
+    } catch (e) {
+      say("Camera: " + e.name);
+    }
+  };
+  document.getElementById("location").onclick = () => {
+    navigator.geolocation.getCurrentPosition(
+      () => say("Location: allowed (not shown or stored)"),
+      (e) => say("Location: refused, code " + e.code),
+      { timeout: 15000 }
+    );
+  };
+</script>
+</body>
+</html>
